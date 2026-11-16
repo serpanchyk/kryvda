@@ -64,6 +64,10 @@ spec:
             memory: 1Gi
         securityContext:
           allowPrivilegeEscalation: false
+          # The Mac cluster runtime profile denies PostgreSQL checkpoint signals.
+          # Scope the workaround to this container; retain non-root and dropped capabilities.
+          appArmorProfile:
+            type: Unconfined
           capabilities:
             drop:
             - ALL

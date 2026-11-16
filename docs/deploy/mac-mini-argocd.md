@@ -79,6 +79,31 @@ Kubernetes доповнює звичайний Docker Compose deployment.
 PostgreSQL (`-1`) має стати healthy, а Job міграцій (`0`) — завершитися, перш ніж
 застосовуються хвилі `1` і `2`. Тому за непрацюючої бази зміни у хвилі `2` не доїдуть.
 
+### PostgreSQL завис у recovery: інцидент 2026-11-16
+
+Після перезапуску 12 листопада база повертала `the database system is in recovery mode`.
+Першопричина в логах: `could not signal for checkpoint: Permission denied`. Ноди були Ready,
+frontend і HTTP health API відповідали 200, але база була `0/1`, а worker/scraper падали.
+Headless Service без готового endpoint також спричиняв помилки DNS у залежних сервісів.
+
+У `k8s/postgres.yaml` встановлено `appArmorProfile.type: Unconfined` лише для контейнера
+PostgreSQL. UID/GID 70, заборона privilege escalation і dropped capabilities збережені.
+Це обхід проблеми профілю середовища виконання; причину зміни його поведінки ще не встановлено.
+Після виправлення runtime/profile перевірте сигнали checkpoint і recovery перед поверненням
+обмеженого профілю. Не вимикайте AppArmor на всьому вузлі.
+
+Після синхронізації перезапустіть завислий pod бази, якщо StatefulSet чекає готовності старого:
+
+```bash
+kubectl delete pod postgres-0 -n kryvda
+kubectl rollout status statefulset/postgres -n kryvda
+curl --fail https://kryvda.thesis-i.com/api/health/db
+```
+
+Очікується `direct.status: ok`, `direct.in_recovery: false`, `pool.status: ok`.
+Перевірте відновлення worker/scraper і виконайте ручний backup. PVC та каталог даних
+для такого виправлення не видаляються і не переініціалізуються.
+
 ## Backup та відновлення
 
 CronJob postgres-backup виконує одноразовий pg_dump щодня о 02:00 Europe/Kyiv,

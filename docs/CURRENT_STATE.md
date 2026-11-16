@@ -26,6 +26,10 @@ pipeline and claim analytics; registry mutations remain outside the UI.
 
 ## Runtime Decisions
 
+- The Mac mini Kubernetes PostgreSQL container uses `appArmorProfile: Unconfined` as a
+  container-scoped workaround for the runtime profile denying checkpoint signals after the
+  2026-11-12 restart. Non-root UID/GID 70, dropped capabilities, and disabled privilege escalation
+  remain enforced. See `deploy/mac-mini-argocd.md` for symptoms and recovery checks.
 - Production is split across two hosts. The department server, which cannot reach Telegram, runs
   the Docker Compose stack started by one `docker compose up -d --build` from a git checkout
   (`DEPLOY.md`). The Telegram gateway (`apps/telegram-gateway`) runs on Vercel Hobby and holds the

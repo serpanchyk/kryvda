@@ -71,3 +71,10 @@ a Sync hook gates application rollout. API readiness and liveness check only HTT
 `/health/db` reports PostgreSQL reachability for diagnosis without cluster access. Frontend retains the read-only API proxy.
 Secrets are sealed for the target cluster; plain Secret templates and the bootstrap
 Application are excluded from the managed resource list. See the deployment runbook.
+
+The PostgreSQL container sets `securityContext.appArmorProfile.type: Unconfined` on this
+cluster. With the runtime profile, recovery failed with `could not signal for checkpoint:
+Permission denied` after the 2026-11-12 restart and the database kept rejecting connections.
+The workaround applies only to PostgreSQL; UID/GID 70, dropped capabilities, and
+`allowPrivilegeEscalation: false` remain in place. Re-enable a confined profile only after
+validating checkpoint signaling and recovery with the repaired runtime/profile.
