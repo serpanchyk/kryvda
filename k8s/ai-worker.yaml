@@ -27,7 +27,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: ai-worker
-        image: ghcr.io/serpanchyk/kryvda-ai-worker:sha-bcc8579890b7682bc0da4dc194d326127992be65
+        image: ghcr.io/serpanchyk/kryvda-ai-worker:sha-810f6eb731c3b333e81fd0285c7cb102baa2454c
         env:
         - name: POSTGRES_DSN
           valueFrom:
