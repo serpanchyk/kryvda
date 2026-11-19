@@ -19,3 +19,6 @@ class GatewaySettings(BaseSettings):
     # Telethon sleeps through shorter flood waits; longer ones are returned to the caller as 429
     # so a request never approaches the 300-second Vercel function limit.
     telegram_flood_sleep_threshold_seconds: int = Field(default=20, ge=0, le=60)
+    # Optional operator alert when the session stops working; both values enable it.
+    telegram_alert_bot_token: SecretStr | None = None
+    telegram_alert_chat_id: str | None = None

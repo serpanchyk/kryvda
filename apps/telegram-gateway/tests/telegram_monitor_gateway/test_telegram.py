@@ -12,6 +12,7 @@ from telegram_monitor_gateway.contract import (
     ChannelFetchRequest,
     GatewayChannel,
 )
+from telegram_monitor_gateway.identity import CLIENT_IDENTITY
 from telegram_monitor_gateway.settings import GatewaySettings
 from telegram_monitor_gateway.telegram import (
     SessionNotAuthorizedError,
@@ -337,6 +338,8 @@ def test_reader_from_settings_builds_an_unconnected_telethon_client() -> None:
     client = reader._client_factory()
 
     assert client.flood_sleep_threshold == 20
+    assert client._init_request.device_model == CLIENT_IDENTITY["device_model"]
+    assert client._init_request.system_version == CLIENT_IDENTITY["system_version"]
     assert not client.is_connected()
 
 

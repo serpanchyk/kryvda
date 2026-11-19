@@ -14,6 +14,8 @@ from telethon import TelegramClient
 from telethon.errors import FloodWaitError, SendCodeUnavailableError, SessionPasswordNeededError
 from telethon.sessions import StringSession
 
+from telegram_monitor_gateway.identity import CLIENT_IDENTITY
+
 # Where Telegram delivered the login code, keyed by the Telethon ``SentCodeType*`` class name.
 _DELIVERY = {
     "SentCodeTypeApp": (
@@ -70,6 +72,7 @@ async def create_session(settings: AuthorizationSettings) -> str:
         StringSession(),
         settings.telegram_api_id,
         settings.telegram_api_hash.get_secret_value(),
+        **CLIENT_IDENTITY,
     )
     phone_number = settings.telegram_phone_number.get_secret_value()
     await client.connect()
@@ -131,6 +134,7 @@ async def create_session_by_qr(settings: AuthorizationSettings) -> str:
         StringSession(),
         settings.telegram_api_id,
         settings.telegram_api_hash.get_secret_value(),
+        **CLIENT_IDENTITY,
     )
     await client.connect()
     try:

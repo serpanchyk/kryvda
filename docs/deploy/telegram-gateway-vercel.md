@@ -38,6 +38,8 @@ half of the deployment.
    | `TELEGRAM_API_HASH` | from my.telegram.org |
    | `TELEGRAM_SESSION_STRING` | from `telegram-monitor-authorize` |
    | `TELEGRAM_GATEWAY_TOKEN` | the generated token |
+   | `TELEGRAM_ALERT_BOT_TOKEN` | optional: bot token from @BotFather |
+   | `TELEGRAM_ALERT_CHAT_ID` | optional: your user ID, the chat that receives the alert |
 
    Production-only is essential: preview deployments must not receive the session, or a preview
    could use it concurrently. Previews therefore fail at startup, which is expected.
@@ -46,6 +48,13 @@ half of the deployment.
 
 Keep Vercel **Deployment Protection** off for the production domain (the Hobby default): the
 scraper authenticates with the gateway token, and Vercel's login wall would answer it with 401.
+
+Both alert variables enable a message from that bot as soon as Telegram rejects the session (any
+503 below); it repeats at most once per 30 minutes, so in practice once per hourly run, until the
+session is replaced. Create the bot in @BotFather, send it any message from your own account, and
+read your user ID as `message.from.id` in
+`https://api.telegram.org/bot<bot-token>/getUpdates`. The bot is a separate Bot API identity and
+keeps working when the collection session is lost.
 
 ## 3. Verify
 
@@ -77,6 +86,12 @@ channel.
 - **Build cannot resolve the uv workspace**: the gateway has no workspace dependencies, so in
   *Settings → Build and Deployment* disable *Include files outside the root directory*; Vercel then
   installs from `apps/telegram-gateway/pyproject.toml` alone.
+
+- **Device identity**: the authorizing CLI and the gateway present the same fixed device model,
+  system version, and app version (`identity.py`). Telethon otherwise reports each host's own
+  kernel, so a session created on a workstation looked like a different device on Vercel, which
+  Telegram's anti-abuse checks may treat as a takeover. Sessions created before 2026-11-19 carry
+  the old identity; replace them rather than reuse them.
 
 ## Limits that shape the design
 

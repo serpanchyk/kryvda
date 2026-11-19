@@ -382,3 +382,12 @@ revoked mid-fetch is reported the same way instead of as 502. The scraper stores
 each channel's `last_error`. Every UI page shows a status banner with the stop time and a
 Ukrainian reason when no active channel has been polled successfully for three hours.
 Collection resumes only after a new `TELEGRAM_SESSION_STRING` is installed in Vercel.
+
+Incident 2026-11-17: the replacement session was terminated the same way
+(`AUTH_KEY_UNREGISTERED`, last collection 07:01 UTC) with no service notice or manual logout.
+Suspected cause: Telethon reported each host's own kernel as the device, so the session created on
+a workstation reappeared as another device from changing AWS addresses. The authorizing CLI and the
+gateway now present one fixed device identity, and the gateway can message the operator through a
+Bot API bot (`TELEGRAM_ALERT_BOT_TOKEN`, `TELEGRAM_ALERT_CHAT_ID`) at most every 30 minutes while
+the session is rejected. If sessions keep dying, the next step is a gateway host with a static
+address where the session is also created.

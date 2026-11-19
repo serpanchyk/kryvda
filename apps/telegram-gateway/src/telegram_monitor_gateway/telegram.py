@@ -24,6 +24,7 @@ from telegram_monitor_gateway.contract import (
     ChannelPost,
     GatewayChannel,
 )
+from telegram_monitor_gateway.identity import CLIENT_IDENTITY
 from telegram_monitor_gateway.settings import GatewaySettings
 
 # Telethon keeps the base class code (``UNAUTHORIZED``) in ``message`` of a specific error, so the
@@ -95,6 +96,7 @@ class TelegramChannelReader:
                 settings.telegram_api_hash.get_secret_value(),
                 flood_sleep_threshold=settings.telegram_flood_sleep_threshold_seconds,
                 receive_updates=False,
+                **CLIENT_IDENTITY,
             )
         )
 

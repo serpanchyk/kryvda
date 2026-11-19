@@ -1,9 +1,11 @@
 """Gateway HTTP boundary tests with a fake Telegram reader."""
 
 import asyncio
+import logging
 
 import httpx
 import pytest
+from telegram_monitor_gateway.alerts import SessionAlerter
 from telegram_monitor_gateway.api import create_app
 from telegram_monitor_gateway.contract import ChannelFetchRequest, ChannelFetchResponse
 from telegram_monitor_gateway.settings import GatewaySettings
@@ -41,8 +43,8 @@ class FakeReader:
             self.active -= 1
 
 
-def client_for(reader: FakeReader) -> httpx.AsyncClient:
-    app = create_app(settings(), reader)
+def client_for(reader: FakeReader, alerter: SessionAlerter | None = None) -> httpx.AsyncClient:
+    app = create_app(settings(), reader, alerter)
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://gateway")
 
 
@@ -102,6 +104,25 @@ async def test_errors_are_mapped_to_http_statuses(
     assert response.json()["detail"] == detail
     if status_code == 429:
         assert response.headers["Retry-After"] == "600"
+
+
+async def test_lost_session_alerts_the_operator_once_per_run() -> None:
+    sent: list[str] = []
+
+    async def send(text: str) -> None:
+        sent.append(text)
+
+    alerter = SessionAlerter(send, logging.getLogger("test"))
+    reader = FakeReader(SessionNotAuthorizedError("(AUTH_KEY_UNREGISTERED); new session"))
+    async with client_for(reader, alerter) as client:
+        for _ in range(3):
+            response = await client.post(
+                "/v1/channels/fetch", json=BODY, headers={"Authorization": f"Bearer {TOKEN}"}
+            )
+            assert response.status_code == 503
+
+    assert len(sent) == 1
+    assert "AUTH_KEY_UNREGISTERED" in sent[0]
 
 
 async def test_concurrent_requests_never_share_the_session() -> None:

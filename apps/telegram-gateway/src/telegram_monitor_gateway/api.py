@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from telegram_monitor_gateway.alerts import SessionAlerter
 from telegram_monitor_gateway.contract import ChannelFetchRequest, ChannelFetchResponse
 from telegram_monitor_gateway.json_logging import setup_logging
 from telegram_monitor_gateway.settings import GatewaySettings
@@ -26,13 +27,16 @@ class ChannelReader(Protocol):
 
 
 def create_app(
-    settings: GatewaySettings | None = None, reader: ChannelReader | None = None
+    settings: GatewaySettings | None = None,
+    reader: ChannelReader | None = None,
+    alerter: SessionAlerter | None = None,
 ) -> FastAPI:
     """Build the authenticated gateway application.
 
     Args:
         settings: Runtime settings; loaded from the environment when omitted.
         reader: Telegram reader; built from ``settings`` when omitted.
+        alerter: Operator alert for a lost session; built from ``settings`` when omitted.
 
     Returns:
         Configured FastAPI application.
@@ -40,6 +44,7 @@ def create_app(
     settings = settings or GatewaySettings()  # type: ignore[call-arg]
     channel_reader = reader or TelegramChannelReader.from_settings(settings)
     logger = setup_logging(settings.service_name)
+    session_alerter = alerter or SessionAlerter.from_settings(settings, logger)
     expected_token = settings.telegram_gateway_token.get_secret_value().encode()
     bearer = HTTPBearer(auto_error=False)
     # Telegram revokes a session used over two connections at once, so one instance never
@@ -83,6 +88,7 @@ def create_app(
                 ) from error
             except SessionNotAuthorizedError as error:
                 logger.error("telegram session not authorized", extra={"reason": str(error)})
+                await session_alerter.notify(str(error))
                 raise HTTPException(
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(error)
                 ) from error

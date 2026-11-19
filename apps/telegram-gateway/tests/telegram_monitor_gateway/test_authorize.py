@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 from telegram_monitor_gateway import authorize
+from telegram_monitor_gateway.identity import CLIENT_IDENTITY
 
 
 class FakeTelegramClient:
@@ -71,7 +72,7 @@ async def test_create_session_requests_code_and_closes_client(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     client = FakeTelegramClient()
-    monkeypatch.setattr(authorize, "TelegramClient", lambda *_: client)
+    monkeypatch.setattr(authorize, "TelegramClient", lambda *_, **__: client)
     monkeypatch.setattr(authorize.StringSession, "save", lambda _: "serialized")
     monkeypatch.setattr(authorize.getpass, "getpass", lambda _: "12345")
 
@@ -84,12 +85,32 @@ async def test_create_session_requests_code_and_closes_client(
 
 
 @pytest.mark.asyncio
+async def test_authorization_presents_the_gateway_identity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = FakeTelegramClient()
+    received: dict[str, Any] = {}
+
+    def factory(*_: Any, **kwargs: Any) -> FakeTelegramClient:
+        received.update(kwargs)
+        return client
+
+    monkeypatch.setattr(authorize, "TelegramClient", factory)
+    monkeypatch.setattr(authorize.StringSession, "save", lambda _: "serialized")
+    monkeypatch.setattr(authorize.getpass, "getpass", lambda _: "12345")
+
+    await authorize.create_session(settings())
+
+    assert received == CLIENT_IDENTITY
+
+
+@pytest.mark.asyncio
 async def test_create_session_handles_two_step_verification(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     client = FakeTelegramClient(require_password=True)
     prompts = iter(["12345", "password"])
-    monkeypatch.setattr(authorize, "TelegramClient", lambda *_: client)
+    monkeypatch.setattr(authorize, "TelegramClient", lambda *_, **__: client)
     monkeypatch.setattr(authorize, "SessionPasswordNeededError", NeedsPassword)
     monkeypatch.setattr(authorize.StringSession, "save", lambda _: "serialized")
     monkeypatch.setattr(authorize.getpass, "getpass", lambda _: next(prompts))
@@ -148,7 +169,7 @@ def test_delivery_description_names_the_channel_and_resend() -> None:
 async def test_empty_code_requests_another_delivery(monkeypatch: pytest.MonkeyPatch) -> None:
     client = FakeTelegramClient()
     answers = iter(["", "12345"])
-    monkeypatch.setattr(authorize, "TelegramClient", lambda *_: client)
+    monkeypatch.setattr(authorize, "TelegramClient", lambda *_, **__: client)
     monkeypatch.setattr(authorize.StringSession, "save", lambda _: "serialized")
     monkeypatch.setattr(authorize.getpass, "getpass", lambda _: next(answers))
 
@@ -169,7 +190,7 @@ async def test_unavailable_resend_keeps_waiting_for_the_first_code(
 
     client = NoResendClient()
     answers = iter(["", "54321"])
-    monkeypatch.setattr(authorize, "TelegramClient", lambda *_: client)
+    monkeypatch.setattr(authorize, "TelegramClient", lambda *_, **__: client)
     monkeypatch.setattr(authorize.StringSession, "save", lambda _: "serialized")
     monkeypatch.setattr(authorize.getpass, "getpass", lambda _: next(answers))
 
@@ -202,7 +223,7 @@ async def test_qr_login_recreates_an_expired_code(monkeypatch: pytest.MonkeyPatc
 
     client = QrClient()
     shown: list[str] = []
-    monkeypatch.setattr(authorize, "TelegramClient", lambda *_: client)
+    monkeypatch.setattr(authorize, "TelegramClient", lambda *_, **__: client)
     monkeypatch.setattr(authorize.StringSession, "save", lambda _: "serialized")
     monkeypatch.setattr(authorize, "show_qr", shown.append)
 
