@@ -28,7 +28,7 @@ spec:
           - name: ghcr-secret
           containers:
           - name: backup
-            image: ghcr.io/serpanchyk/kryvda-database:sha-a3bf4388819ca5a9695802bb5dc70a87d89dad3e
+            image: ghcr.io/serpanchyk/kryvda-database:sha-ef56f0801b9c635b7115aa6c5fd05d50e8bd3cce
             command:
             - sh
             - /backup-once.sh

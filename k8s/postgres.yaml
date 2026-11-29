@@ -42,7 +42,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: postgres
-        image: ghcr.io/serpanchyk/kryvda-database:sha-a3bf4388819ca5a9695802bb5dc70a87d89dad3e
+        image: ghcr.io/serpanchyk/kryvda-database:sha-ef56f0801b9c635b7115aa6c5fd05d50e8bd3cce
         env:
         - name: POSTGRES_USER
           value: telegram_monitor
