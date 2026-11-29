@@ -23,7 +23,7 @@ spec:
         fsGroup: 10001
       containers:
       - name: migrate
-        image: ghcr.io/serpanchyk/kryvda-database:sha-ef56f0801b9c635b7115aa6c5fd05d50e8bd3cce
+        image: ghcr.io/serpanchyk/kryvda-database:sha-19e15aeb93f86e4ec214d5d88290523233e2ba89
         command:
         - sh
         - /migrate.sh

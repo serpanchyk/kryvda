@@ -31,7 +31,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: api
-        image: ghcr.io/serpanchyk/kryvda-api:sha-ef56f0801b9c635b7115aa6c5fd05d50e8bd3cce
+        image: ghcr.io/serpanchyk/kryvda-api:sha-19e15aeb93f86e4ec214d5d88290523233e2ba89
         env:
         - name: POSTGRES_DSN
           valueFrom:
