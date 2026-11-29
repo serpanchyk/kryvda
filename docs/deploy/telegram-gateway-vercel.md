@@ -45,6 +45,8 @@ half of the deployment.
    could use it concurrently. Previews therefore fail at startup, which is expected.
 4. Deploy. Pushes to the production branch redeploy the gateway only when
    `apps/telegram-gateway` or `uv.lock` changed (`ignoreCommand` in `vercel.json`).
+   A manual **Redeploy** of the deployed commit is built anyway, so a changed environment
+   variable reaches a new deployment; before 2026-11-29 such a redeploy was cancelled.
 
 Keep Vercel **Deployment Protection** off for the production domain (the Hobby default): the
 scraper authenticates with the gateway token, and Vercel's login wall would answer it with 401.
