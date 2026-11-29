@@ -17,6 +17,7 @@ from monitoring_common.logging import setup_logging
 from pydantic import BaseModel, Field
 
 from telegram_monitor_api.analytics import AnalyticsRepository, EntityAnalyticsFilters
+from telegram_monitor_api.reachability import probe_telegram
 from telegram_monitor_api.registry import RegistryRepository
 from telegram_monitor_api.system import SystemRepository
 
@@ -183,6 +184,13 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
         """Report whether PostgreSQL answers, so outages are diagnosable without cluster access."""
         result = await probe_database(settings.postgres_dsn, database)
         logger.info("database health check", extra={"database_health": result})
+        return result
+
+    @app.get("/health/telegram-reachability")
+    async def telegram_reachability() -> dict[str, object]:
+        """Temporary: report whether this host's network can connect to Telegram."""
+        result = await probe_telegram()
+        logger.info("telegram reachability", extra={"telegram_reachability": result})
         return result
 
     @app.get("/channels/collection-health")
