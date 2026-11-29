@@ -241,3 +241,36 @@ def test_show_qr_falls_back_to_the_login_url(
     authorize.show_qr("tg://login?token=abc")
 
     assert "tg://login?token=abc" in capsys.readouterr().err
+
+
+class PasswordClient:
+    def __init__(self, accepted: str) -> None:
+        self.accepted = accepted
+        self.attempts: list[str] = []
+
+    async def sign_in(self, password: str) -> None:
+        self.attempts.append(password)
+        if password != self.accepted:
+            raise authorize.PasswordHashInvalidError(request=None)
+
+
+@pytest.mark.asyncio
+async def test_wrong_password_can_be_retyped(monkeypatch: pytest.MonkeyPatch) -> None:
+    prompts = iter(["wrong", "right"])
+    monkeypatch.setattr(authorize.getpass, "getpass", lambda _: next(prompts))
+    client = PasswordClient("right")
+
+    await authorize.sign_in_with_password(client)
+
+    assert client.attempts == ["wrong", "right"]
+
+
+@pytest.mark.asyncio
+async def test_password_attempts_are_limited(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(authorize.getpass, "getpass", lambda _: "wrong")
+    client = PasswordClient("right")
+
+    with pytest.raises(authorize.PasswordHashInvalidError):
+        await authorize.sign_in_with_password(client)
+
+    assert len(client.attempts) == authorize.PASSWORD_ATTEMPTS

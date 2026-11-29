@@ -11,7 +11,12 @@ from typing import Any, cast
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from telethon import TelegramClient
-from telethon.errors import FloodWaitError, SendCodeUnavailableError, SessionPasswordNeededError
+from telethon.errors import (
+    FloodWaitError,
+    PasswordHashInvalidError,
+    SendCodeUnavailableError,
+    SessionPasswordNeededError,
+)
 from telethon.sessions import StringSession
 
 from telegram_monitor_gateway.identity import CLIENT_IDENTITY
@@ -54,6 +59,33 @@ def describe_delivery(sent_code: Any) -> str:
         timeout = getattr(sent_code, "timeout", None)
         message += f" (не раніше ніж через {timeout} с)." if timeout else "."
     return message
+
+
+PASSWORD_ATTEMPTS = 3
+
+
+async def sign_in_with_password(client: Any) -> None:
+    """Ask for the two-step verification password until Telegram accepts it.
+
+    Args:
+        client: Telethon client waiting for the account password.
+
+    Raises:
+        PasswordHashInvalidError: If every attempt is rejected.
+    """
+    for attempt in range(1, PASSWORD_ATTEMPTS + 1):
+        password = getpass.getpass("Telegram two-step verification password: ")
+        try:
+            await client.sign_in(password=password)
+            return
+        except PasswordHashInvalidError:
+            if attempt == PASSWORD_ATTEMPTS:
+                raise
+            sys.stderr.write(
+                "Пароль не підійшов. Це хмарний пароль Telegram (Налаштування → "
+                "Конфіденційність → Двоетапна перевірка), не код входу. "
+                f"Спроба {attempt + 1} з {PASSWORD_ATTEMPTS}.\n"
+            )
 
 
 class AuthorizationSettings(BaseSettings):
@@ -100,8 +132,7 @@ async def create_session(settings: AuthorizationSettings) -> str:
             try:
                 await client.sign_in(phone_number, verification_code)
             except SessionPasswordNeededError:
-                password = getpass.getpass("Telegram two-step verification password: ")
-                await client.sign_in(password=password)
+                await sign_in_with_password(client)
         return cast(str, StringSession.save(client.session))
     finally:
         await client.disconnect()
@@ -148,8 +179,7 @@ async def create_session_by_qr(settings: AuthorizationSettings) -> str:
                 sys.stderr.write("QR-код застарів, показую новий.\n")
                 await qr_login.recreate()
             except SessionPasswordNeededError:
-                password = getpass.getpass("Telegram two-step verification password: ")
-                await client.sign_in(password=password)
+                await sign_in_with_password(client)
                 break
         else:
             raise RuntimeError("QR code was not scanned in time; run the command again")
