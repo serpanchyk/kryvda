@@ -27,7 +27,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: telegram-scraper
-        image: ghcr.io/serpanchyk/kryvda-telegram-scraper:sha-810f6eb731c3b333e81fd0285c7cb102baa2454c
+        image: ghcr.io/serpanchyk/kryvda-telegram-scraper:sha-a3bf4388819ca5a9695802bb5dc70a87d89dad3e
         env:
         - name: POSTGRES_DSN
           valueFrom:

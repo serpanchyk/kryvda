@@ -49,7 +49,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: frontend
-        image: ghcr.io/serpanchyk/kryvda-frontend:sha-810f6eb731c3b333e81fd0285c7cb102baa2454c
+        image: ghcr.io/serpanchyk/kryvda-frontend:sha-a3bf4388819ca5a9695802bb5dc70a87d89dad3e
         env: []
         resources:
           requests:
